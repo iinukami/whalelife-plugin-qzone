@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 import { temporaryDirectory } from '../../whalelife/tests/temporary-directory.ts';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { dependencyPackage, fixture, until } from './fixture.ts';
 import { defaultConfig } from '../src/policy.ts';
 
 const sends = (f: Awaited<ReturnType<typeof fixture>>) => f.calls.filter(c => c.action === 'send_qzone_msg');
@@ -37,7 +37,7 @@ for (const baseline of ['current', '213b52b']) test(`qzone ${baseline}: public t
     hostBoot = (await import(pathToFileURL(join(dir, 'core/index.ts')).href)).boot;
   }
   const { f, sid, call, lookup } = await setup(t, { hostBoot, prepareHost: async root => {
-    await cp(new URL('../../whalelife-plugin-gallery/dist/gallery', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), join(root, 'plugins/gallery'), { recursive: true });
+    await cp(dependencyPackage('gallery'), join(root, 'plugins/gallery'), { recursive: true });
   } });
   const capabilities = await (await f.request('/plugins/qq/qzone/status')).json();
   assert.equal(capabilities.galleryMode, baseline === 'current' ? 'builtin' : 'legacy');

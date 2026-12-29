@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { fixture, until } from './fixture.ts';
 import { defaultConfig } from '../src/policy.ts';
 
 const foreign = 'SYNTHETIC_QZONE_FOREIGN_TEXT_NO_STORE', image = 'SYNTHETIC_QZONE_IMAGE_NO_STORE';

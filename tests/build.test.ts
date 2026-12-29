@@ -16,7 +16,7 @@ async function fixture() {
     await cp(join(source, file), join(root, file));
   await symlink(join(source, 'node_modules'), join(root, 'node_modules'), 'junction');
   const caller = join(root, 'caller'); await mkdir(caller);
-  const build = () => execFileSync(process.execPath, [join(root, 'scripts/build.mjs')], {
+  const build = (...args: string[]) => execFileSync(process.execPath, [join(root, 'scripts/build.mjs'), ...args], {
     cwd: caller, env: { ...process.env, npm_config_offline: 'true', npm_config_update_notifier: 'false' }, windowsHide: true, timeout: 60000, stdio: 'pipe',
   });
   return { root, caller, target: join(root, 'dist/qzone'), build };
@@ -54,6 +54,24 @@ test('clean and repeated release builds use the source lock, discard stale outpu
   assert.throws(f.build);
   assert.deepEqual(await readFile(join(f.target, 'BUILD.json')), manifestBytes);
   assert.deepEqual(await readdir(join(f.root, 'dist')), ['qzone'], 'failed builds remove only their own staging and lock');
+});
+
+for (const arch of ['x64', 'arm64']) test(`Linux ${arch} candidate includes both libc runtimes and preserves existing outputs`, { timeout: 90000 }, async () => {
+  const f = await fixture(); await mkdir(f.target, { recursive: true });
+  await writeFile(join(f.target, 'history.txt'), 'KEEP_PREVIOUS_RELEASE');
+  f.build('--target=linux-' + arch);
+  const pkg = JSON.parse(await readFile(join(f.root, 'package.json'), 'utf8'));
+  const output = join(f.root, 'dist/candidates', pkg.version, 'linux-' + arch, 'qzone');
+  const bytes = await readFile(join(output, 'BUILD.json')), manifest = JSON.parse(bytes.toString());
+  assert.equal(manifest.platform, 'linux-' + arch); assert.deepEqual(manifest.libc, ['glibc', 'musl']);
+  const names = manifest.files.map((file: any) => file.path);
+  for (const prefix of ['sharp-linux-', 'sharp-libvips-linux-', 'sharp-linuxmusl-', 'sharp-libvips-linuxmusl-'])
+    assert.ok(names.some((name: string) => name.startsWith('node_modules/@img/' + prefix + arch + '/') && /\.(node|so(\.\d+)*)$/.test(name)));
+  assert.ok(!names.some((name: string) => /\.(exe|dll|dylib)$/i.test(name)));
+  assert.equal(await readFile(join(f.target, 'history.txt'), 'utf8'), 'KEEP_PREVIOUS_RELEASE');
+  assert.throws(() => f.build('--target=linux-' + arch), /Candidate already exists/);
+  assert.deepEqual(await readFile(join(output, 'BUILD.json')), bytes);
+  assert.throws(() => f.build('--target=linux-riscv64'), /Usage/);
 });
 
 test('build refuses linked output and an occupied build lock without touching either destination', { timeout: 30000 }, async () => {

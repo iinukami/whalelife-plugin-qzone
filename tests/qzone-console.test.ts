@@ -5,7 +5,7 @@ import { readFile, symlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { temporaryDirectory } from '../../whalelife/tests/temporary-directory.ts';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { fixture, until } from './fixture.ts';
 
 // Exercise the built QQ package through the host's public management responses.
 // Only this integration test imports the host renderer; plugin code never does.

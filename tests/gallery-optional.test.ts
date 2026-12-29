@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { fixture, until } from './fixture.ts';
 import { boot } from '../../whalelife/core/index.ts';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0V8AAAAASUVORK5CYII=';
@@ -119,8 +119,13 @@ test('upgrade preserves old disabled choice and token; normal host restart retir
     delete raw.galleryEnabled; await writeFile(path, JSON.stringify(raw));
   } }); await f.online(); await until(() => hasSend(f));
   await f.app.runtime.loadPath('qq/gallery'); await f.app.runtime.action('qq/gallery', 'stop');
-  const path = join(f.root, 'plugins/qq/data/config.json'), before = await readFile(path, 'utf8');
-  const args = [new URL('../../whalelife-plugin-qq/scripts/gallery-migration.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), '--target', join(f.root, 'plugins/qq'), '--base', f.url];
+  // Persist through the selected package's public API before simulating an old config.
+  // The parent's source defaults can be newer than its built test package.
+  assert.equal((await f.save({})).status, 200);
+  const path = join(f.root, 'plugins/qq/data/config.json'), raw = JSON.parse(await readFile(path, 'utf8'));
+  delete raw.galleryEnabled; await writeFile(path, JSON.stringify(raw));
+  const before = await readFile(path, 'utf8');
+  const args = [join(f.root, 'plugins/qq/scripts/gallery-migration.mjs'), '--target', join(f.root, 'plugins/qq'), '--base', f.url];
   const preview = await promisify(execFile)(process.execPath, args);
   assert.equal(JSON.parse(preview.stdout).galleryEnabled, false); assert.equal(await readFile(path, 'utf8'), before);
   const migrated = await promisify(execFile)(process.execPath, [...args, '--apply']);

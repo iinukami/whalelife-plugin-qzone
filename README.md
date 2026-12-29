@@ -44,6 +44,39 @@ WhaleLife 交流 QQ 群：**962935021**
 
 ## 开发与构建
 
+### Linux 与外接 QQ
+
+0.5.3 的 Linux 发行目标为 x64 和 ARM64。同一架构包包含 glibc 与 musl 两套 Sharp/libvips，启动时由 Sharp 选择；无需在运行机器联网安装依赖。采用锁定的 Sharp 0.35.5 原生包，要求 glibc ≥ 2.28 或 musl ≥ 1.2.5；x64 还需 SSE4.2。见 [Sharp 安装要求](https://sharp.pixelplumbing.com/install/)。Windows x64 保留原有构建和能力。
+
+无桌面的 Linux 使用 QQ 父插件的 OneBot v11 外接模式，不安装或启动桌面 QQ。空间仅调用父服务，账号与连接仍由 QQ 管理。Linux 父包从 QQ 0.29.0 起提供，宿主最低要求随所选父包核对（现行 Linux QQ 包为 WhaleLife ≥ 0.1.3）；Windows 旧能力不因此提高要求。
+
+外接端在线不等于支持空间。浏览需要该端通过 `get_cookies` 提供当前账号的空间登录态，且父插件可访问空间服务；发布还需要该端实现 `send_qzone_msg` 扩展。端点未实现、权限不足或登录态不适用时，按真实错误返回，不自动切换账号或重做动作。QQ 父服务缺少浏览/视频接口、图库未启用、视听未启用或视频组件未就绪时，只禁用依赖该能力的功能；普通图片理解仍使用 QQ 所选看图模型。
+
+明确目标的候选构建与默认 `dist/qzone/` 分开：
+
+```sh
+npm run build -- --target=linux-x64
+npm run build -- --target=linux-arm64
+# Windows x64 上还可独立准备 Windows 候选
+npm run build -- --target=win32-x64
+```
+
+输出为 `dist/candidates/<版本>/<平台-架构>/qzone/`。已有同名候选不会被覆盖；需重新构建时使用新的隔离源码检出，不删除或替换历史发行物。Linux 构建分别按同一源码锁执行 glibc/musl 安装，合并本架构的原生库，检查 ELF 架构与版本；`BUILD.json` 标明平台、两种 libc 及文件摘要。跨平台构建只证明文件准备完成，不等于在目标平台实测。
+
+### 离线自验
+
+`scripts/self-test.mjs` 使用已准备的插件包和测试宿主，创建独立临时实例、回环 OneBot/模型服务及合成图片。网络预加载器屏蔽外网，空间响应由合成夹具提供；不需要账号、密钥或付费模型。图库采用可选服务替身，视听缺失的降级是此脚本的验收项；真实图库/视听联测和商店安装事务应另行登记。
+
+```sh
+node scripts/self-test.mjs --package dist/candidates/0.5.3/linux-x64/qzone \
+  --host ../whalelife --qq ../qq-linux-x64 \
+  --expect linux-x64 --report self-test-result.json
+```
+
+输入宿主须是含生产依赖的隔离测试副本，QQ 须是对应架构的完整外接发行包。脚本核验实际 `process.platform`/`process.arch` 与包摘要，执行真实 Sharp 解码、父插件外接调用、浏览与识图、原图收藏与去重、白名单、缺能力降级、配置与回执重载和完整重启；结束清理自有实例和端口。`--previous <旧空间包>` 可验证程序替换后的配置与回执保留，但不代替商店原地升级事务。没有旧 Linux 正式包时，不把重载测试说成旧版 Linux 商店升级。
+
+已有仓库回归可以设置 `QZONE_TEST_PACKAGE` 为候选目录后运行 `npm test`，不用覆盖旧的 `dist/qzone/`。未设置时仍沿用原构建路径。构建专项的 Linux 测试需要事先缓存源码锁列出的两种架构依赖，实际执行使用离线安装。
+
 需要 Node.js 24.22.1 或更新版本、Git。宿主与插件采用同级独立仓库，宿主只用于公开类型与隔离测试，不复制进插件发行包。示例从同一个空父目录开始：
 
 ```sh

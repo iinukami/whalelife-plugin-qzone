@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { referenceError, readFailure } from '../src/errors.ts';
 import type { QQSpaceTransport, ReferenceFailure } from '../src/types.ts';
 import { defaultConfig } from '../src/policy.ts';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { fixture, until } from './fixture.ts';
 
 const legacy = '动态引用已过期、账号已变化或不属于本会话，请重新浏览。';
 const messages: Record<ReferenceFailure, string> = {

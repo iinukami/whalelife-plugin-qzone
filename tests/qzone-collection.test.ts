@@ -9,7 +9,7 @@ import { Collector } from '../src/collector.ts';
 import { collectionExtension } from '../src/extensions.ts';
 import { defaultConfig } from '../src/policy.ts';
 import type { QQSpaceTransport, MediaCollector, PostTarget } from '../src/types.ts';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { dependencyPackage, fixture, until } from './fixture.ts';
 
 const session: ToolSession = { id: 'collection-session', permission: 'full', personaId: 'a' };
 const selection = { actionId: 'select-one', ref: 'PRIVATE_ENCRYPTED_REF', index: 0 };
@@ -144,7 +144,7 @@ async function disk(root: string): Promise<string> {
 test('real QZone/gallery workers collect selected original only; nested tool results stay transient and lifecycle remains independent', { timeout: 45000 }, async t => {
   const original = await sharp(Buffer.alloc(8 * 16 * 3, 120), { raw: { width: 8, height: 16, channels: 3, pageHeight: 8 } }).gif().toBuffer();
   const f = await fixture(t, { prepareHost: async root => {
-    await cp(new URL('../../whalelife-plugin-gallery/dist/gallery', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), join(root, 'plugins/gallery'), { recursive: true });
+    await cp(dependencyPackage('gallery'), join(root, 'plugins/gallery'), { recursive: true });
   }, preparePlugin: async root => {
     await mkdir(join(root, 'sub/qzone/data'), { recursive: true });
     await writeFile(join(root, 'sub/qzone/data/config.json'), JSON.stringify({ ...defaultConfig, enabled: true }));

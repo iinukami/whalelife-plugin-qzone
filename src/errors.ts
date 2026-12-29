@@ -4,7 +4,7 @@
  */
 import { QQError } from './validation.ts';
 import type { QQSpaceTransport, ReferenceFailure, ReferenceInput } from './types.ts';
-export const readFailure = '读取未完成，请检查 QQ 连接或重新浏览后再尝试。';
+export const readFailure = '读取未完成，请检查 QQ 连接、空间访问权限，以及外接协议端是否提供空间登录态；确认后重新浏览。';
 const legacyReferenceError = '动态引用已过期、账号已变化或不属于本会话，请重新浏览。';
 // Older QQ entry points also report wrong reference kinds via these messages.
 // A valid diagnostic must preserve an actual image-index/range failure.

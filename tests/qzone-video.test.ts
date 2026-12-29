@@ -2,12 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { SpaceVideo, type VisionMediaService } from '../src/video.ts';
 import type { QQSpaceTransport } from '../src/types.ts';
 import { defaultConfig } from '../src/policy.ts';
-import { fixture, until } from '../../whalelife-plugin-qq/tests/fixture.ts';
+import { dependencyPackage, fixture, until } from './fixture.ts';
 import { temporaryDirectory } from '../../whalelife/tests/temporary-directory.ts';
 
 const secret = 'SYNTHETIC_VIDEO_CONTENT_DO_NOT_STORE';
@@ -199,7 +198,7 @@ test('old QQ keeps image and browse capabilities while reporting its missing vid
 
 for (const technical of [false, true]) test(`actual vision package, ${technical ? 'technical run' : 'ordinary chat'}: native frames stay temporary while final replies follow retention rules`, { timeout: 60000 }, async t => {
   const temp = await temporaryDirectory('whale-space-video-media-');
-  const visionRoot = fileURLToPath(new URL('../../whalelife-plugin-vision/dist/vision/', import.meta.url));
+  const visionRoot = dependencyPackage('vision');
   const movie = join(temp, 'synthetic.mp4');
   execFileSync(join(visionRoot, 'runtime/ffmpeg/win32-x64/ffmpeg.exe'), ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
     '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:r=5:d=2', '-an', '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', movie],
